@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Zet historische en recente gebeurtenissen op de juiste dagvolgorde (3, 4 en 5 kaarten). Eén fout en je bent af — haal jij alle drie de rondes?">
+<title>Tijdlijn — Het chronologische spel</title>
+<style>
+:root{color-scheme:light dark;--bg:#e9eef2;--card:#fff;--ink:#15253a;--soft:#52657c;--line:#1f6f8b;--good:#1d7a46;--bad:#b3304a}
+@media(prefers-color-scheme:dark){:root{--bg:#101c2b;--card:#1b2c42;--ink:#eef3f8;--soft:#a9bbcf;--line:#63bcd6;--good:#66d195;--bad:#ff8398}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Trebuchet MS",system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:24px 16px}
+h1{font:700 2.4rem Georgia,serif;margin:0}
+#status{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:12px 0 24px}
+.step{flex:1;min-width:80px;border-top:6px solid #8885;padding-top:4px;color:var(--soft)}
+.step.on{border-color:var(--line);color:var(--ink);font-weight:700}
+#streak{width:100%}
+#list{display:flex;gap:10px;list-style:none;padding:18px 0;margin:0;background:linear-gradient(var(--line),var(--line)) center/100% 4px no-repeat}
+.card{flex:1;min-width:0;background:var(--card);border:2px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:170px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;overflow-wrap:anywhere}
+.card.drag{opacity:.3}
+.ghost{position:fixed;pointer-events:none;opacity:.9;z-index:9;rotate:2deg}
+.card small,.ends,li small{color:var(--soft)}
+.ends{display:flex;justify-content:space-between}
+.moves{display:flex;gap:6px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+button{font:inherit;border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:6px;padding:6px 14px;cursor:pointer}
+button.main{background:var(--line);color:var(--bg);font-weight:700}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#answers{padding:0;list-style:none}
+#answers li{border-left:4px solid var(--line);padding:4px 0 12px 14px}
+#answers li.ok{border-color:var(--good)}
+#answers li.wrong{border-color:var(--bad)}
+.good{color:var(--good)}.bad{color:var(--bad)}
+#copyMsg{font-size:.95rem;color:var(--good);font-weight:700}
+@media(max-width:700px){#list{flex-direction:column;background-size:4px 100%}.card{min-height:0}}
+</style>
+</head>
+<body>
+<main>
+<h1>Tijdlijn</h1>
+<div id="status"></div>
+<div id="game"></div>
+</main>
+<script>
+// [datum, titel, categorie, weetje]
+const G="Geboorte",S="Sterfte",H="Historisch moment",O="Ontdekking/uitvinding";
+const DATA=[
+["-0044-03-15","Julius Caesar wordt vermoord",S,"Deze dag staat bekend als de Iden van maart."],
+["1452-04-15","Geboorte van Leonardo da Vinci",G,"Hij was schilder, maar ook ingenieur en anatoom."],
+["1492-10-12","Columbus bereikt de Bahama's",H,"Hij dacht dat hij in Azië was."],
+["1517-10-31","Luther verstuurt zijn 95 stellingen",H,"Dit geldt als het begin van de Reformatie."],
+["1584-07-10","Willem van Oranje wordt vermoord",S,"Hij werd in Delft doodgeschoten door Balthasar Gerards."],
+["1642-01-08","Sterfte van Galileo Galilei",S,"Hij bracht zijn laatste jaren onder huisarrest door."],
+["1687-07-05","Newtons Principia verschijnt",O,"Het boek beschrijft de drie bewegingswetten."],
+["1756-01-27","Geboorte van Mozart",G,"Als jong kind componeerde hij al."],
+["1776-07-04","Amerikaanse onafhankelijkheidsverklaring aangenomen",H,"De meeste ondertekenaars tekenden pas in augustus."],
+["1789-07-14","Bestorming van de Bastille",H,"Het is nu de nationale feestdag van Frankrijk."],
+["1796-05-14","Jenner geeft de eerste koepokvaccinatie",O,"De patiënt was de achtjarige James Phipps."],
+["1809-02-12","Geboorte van Charles Darwin",G,"Abraham Lincoln is op dezelfde dag geboren."],
+["1815-06-18","Slag bij Waterloo",H,"Het was Napoleons laatste veldslag."],
+["1853-03-30","Geboorte van Vincent van Gogh",G,"Hij werd geboren in Zundert."],
+["1859-11-24","Darwins Origin of Species verschijnt",O,"De eerste oplage was snel vergeven aan de boekhandel."],
+["1865-04-15","Sterfte van Abraham Lincoln",S,"Hij was de avond ervoor in een theater neergeschoten."],
+["1867-11-07","Geboorte van Marie Curie",G,"Ze won Nobelprijzen in twee verschillende wetenschappen."],
+["1876-03-07","Bell krijgt patent op de telefoon",O,"Elisha Gray werkte aan een vergelijkbaar idee."],
+["1879-03-14","Geboorte van Albert Einstein",G,"14 maart is ook Pi-dag."],
+["1895-12-28","Eerste betaalde filmvoorstelling van de Lumières",H,"Die vond plaats in Parijs."],
+["1903-12-17","Eerste motorvlucht van de gebroeders Wright",O,"De eerste vlucht duurde ongeveer 12 seconden."],
+["1912-04-15","De Titanic zinkt",H,"Het schip was op zijn eerste reis."],
+["1918-11-11","Wapenstilstand van de Eerste Wereldoorlog",H,"Die ging om 11 uur 's ochtends in."],
+["1928-09-28","Fleming ontdekt penicilline",O,"Een schimmel op een kweekschaal bracht hem op het spoor."],
+["1929-06-12","Geboorte van Anne Frank",G,"Ze kreeg haar dagboek op haar dertiende verjaardag."],
+["1945-05-05","Capitulatiebesprekingen in Wageningen",H,"Daarom is 5 mei in Nederland Bevrijdingsdag."],
+["1947-12-16","Eerste werkende transistor",O,"Dit gebeurde bij Bell Labs."],
+["1948-05-14","Israël roept de onafhankelijkheid uit",H,"David Ben-Gurion las de verklaring voor."],
+["1953-02-01","Watersnoodramp in Nederland",H,"De ramp leidde tot de Deltawerken."],
+["1953-04-25","Publicatie van de DNA-dubbele helix",O,"Watson en Crick gebruikten data van Rosalind Franklin."],
+["1955-02-24","Geboorte van Steve Jobs",G,"Hij was medeoprichter van Apple."],
+["1957-10-04","Lancering van Spoetnik 1",O,"Het was de eerste kunstmaan."],
+["1961-04-12","Gagarin vliegt als eerste mens in de ruimte",H,"Zijn vlucht ging één keer rond de aarde."],
+["1963-11-22","Sterfte van John F. Kennedy",S,"Hij werd in Dallas doodgeschoten."],
+["1967-12-03","Eerste harttransplantatie van mens op mens",O,"Christiaan Barnard voerde die uit in Kaapstad."],
+["1969-07-20","Eerste maanlanding",H,"Het landingsvoertuig heette Eagle."],
+["1973-04-03","Eerste openbare gesprek met een mobiele telefoon",O,"Martin Cooper belde een concurrent."],
+["1977-08-16","Sterfte van Elvis Presley",S,"Hij overleed in zijn huis Graceland."],
+["1980-12-08","Sterfte van John Lennon",S,"Hij werd in New York doodgeschoten."],
+["1986-04-26","Kernramp van Tsjernobyl",H,"Zweden sloeg als een van de eersten alarm over straling."],
+["1989-11-09","Val van de Berlijnse Muur",H,"Een verwarde persconferentie versnelde de opening."],
+["1990-02-11","Nelson Mandela komt vrij",H,"Hij had 27 jaar vastgezeten."],
+["1996-07-05","Geboorte van het gekloonde schaap Dolly",O,"Ze was gekloond uit een volwassen lichaamscel."],
+["1997-08-31","Sterfte van prinses Diana",S,"Ze overleed na een auto-ongeluk in Parijs."],
+["2001-01-15","Wikipedia gaat online",O,"Het begon alleen in het Engels."],
+["2002-01-01","Eurobiljetten en -munten ingevoerd",H,"Giraal bestond de euro al sinds 1999."],
+["2007-01-09","Presentatie van de eerste iPhone",O,"De verkoop begon pas in juni."],
+["2009-06-25","Sterfte van Michael Jackson",S,"Hij werkte aan een reeks comebackconcerten."],
+["2012-07-04","CERN meldt de vondst van het Higgsdeeltje",O,"Het was bijna vijftig jaar eerder voorspeld."],
+["2013-04-30","Willem-Alexander wordt koning",H,"Zijn moeder Beatrix deed die dag afstand."],
+["2022-09-08","Sterfte van koningin Elizabeth II",S,"Ze regeerde ruim 70 jaar."]
+];
+
+const MONTHS="januari februari maart april mei juni juli augustus september oktober november december".split(" ");
+const parts=s=>s.match(/^(-?\d+)-(\d\d)-(\d\d)$/).slice(1).map(Number);
+const key=e=>{const[y,m,d]=parts(e[0]);return y*10000+m*100+d};
+const show=e=>{const[y,m,d]=parts(e[0]);return `${d} ${MONTHS[m-1]} ${y<0?-y+" v.Chr.":y}`};
+const byDate=(a,b)=>key(a)-key(b);
+const $=s=>document.querySelector(s);
+let streak=0;
+try{streak=+localStorage.getItem("tijdlijnStreak")||0}catch(e){}
+const save=()=>{try{localStorage.setItem("tijdlijnStreak",streak)}catch(e){}};
+let deck,round,cards,played;
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(){deck=shuffle([...DATA]);round=0;played=[];deal()}
+function deal(){
+  cards=[];
+  while(cards.length<round+3){
+    if(!deck.length)deck=shuffle([...DATA].filter(x=>!played.includes(x)));
+    const e=deck.pop();
+    if(!e)break;
+    if(!cards.some(c=>c[0]===e[0]))cards.push(e);
+  }
+  const goed=[...cards].sort(byDate);
+  while(cards.length>1&&cards.every((c,i)=>c===goed[i]))shuffle(cards);
+  played.push(...cards);
+  status();render();
+}
+function status(){
+  $("#status").innerHTML=[3,4,5].map((n,i)=>`<div class="step ${i===round?"on":""}">Ronde ${i+1}: ${n} kaarten</div>`).join("")+`<div id="streak">Runs op rij gewonnen: <b>${streak}</b></div>`;
+}
+function render(focus){
+  $("#game").innerHTML=`<p>Zet de kaarten op volgorde. Sleep ze, of gebruik de pijlknoppen.</p><div class="ends"><span>Oudst</span><span>Nieuwst</span></div><ol id="list"></ol><div class="actions"><button class="main" id="check">Controleer</button></div>`;
+  if(matchMedia("(max-width:700px)").matches)$(".ends").innerHTML="<span>Bovenaan oudst, onderaan nieuwst</span>";
+  cards.forEach((c,i)=>{
+    const li=document.createElement("li");li.className="card";li.card=c;
+    li.innerHTML=`<div><small>${c[2]}</small><br><b>${c[1]}</b></div><div class="moves"><button aria-label="Eerder: ${c[1].replace(/"/g,"")}">◀</button><button aria-label="Later: ${c[1].replace(/"/g,"")}">▶</button></div>`;
+    li.querySelectorAll("button").forEach((b,d)=>b.onclick=()=>{
+      const j=i+(d?1:-1);if(j<0||j>=cards.length)return;
+      [cards[i],cards[j]]=[cards[j],cards[i]];render([j,d]);
+    });
+    li.onpointerdown=ev=>drag(ev,li);
+    $("#list").append(li);
+  });
+  $("#check").onclick=check;
+  if(focus)$("#list").children[focus[0]].querySelectorAll("button")[focus[1]].focus();
+}
+function drag(ev,li){
+  if(ev.button||ev.target.closest("button")||$(".ghost"))return;
+  ev.preventDefault();
+  const list=$("#list"),r=li.getBoundingClientRect(),g=li.cloneNode(true);
+  const dx=ev.clientX-r.left,dy=ev.clientY-r.top,vert=matchMedia("(max-width:700px)").matches;
+  g.classList.add("ghost");g.style.width=r.width+"px";g.style.height=r.height+"px";
+  const place=e=>{g.style.left=e.clientX-dx+"px";g.style.top=e.clientY-dy+"px"};
+  place(ev);document.body.append(g);li.classList.add("drag");
+  const move=e=>{
+    place(e);
+    const others=[...list.children].filter(x=>x!==li);
+    const k=others.filter(x=>{const b=x.getBoundingClientRect();return vert?e.clientY>b.top+b.height/2:e.clientX>b.left+b.width/2}).length;
+    others.slice(0,k).forEach(x=>list.insertBefore(x,li));
+    others.slice(k).forEach(x=>list.append(x));
+  };
+  const up=()=>{
+    removeEventListener("pointermove",move);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);
+    g.remove();cards=[...list.children].map(x=>x.card);render();
+  };
+  addEventListener("pointermove",move);addEventListener("pointerup",up);addEventListener("pointercancel",up);
+}
+function shareText(won,roundIdx){
+  const boxes=[0,1,2].map(i=>i<roundIdx?"🟩":i===roundIdx?(won?"🟩":"🟥"):"⬜").join("");
+  const label=won?"Gewonnen! Alle 3 de rondes gehaald (3→4→5)":`Uitgeschakeld in ronde ${roundIdx+1} (${roundIdx+3} kaarten)`;
+  const url=location.href.startsWith("http")?`\n${location.href}`:"";
+  return `Tijdlijn ${boxes}\n${label}\nStreak: ${streak}${url}`;
+}
+function check(){
+  const goed=[...cards].sort(byDate);
+  const wrongSet=new Set(cards.filter((c,i)=>c!==goed[i]));
+  const fout=wrongSet.size;
+  const won=!fout&&round===2,over=fout>0||won;
+  if(fout){streak=0;save()}
+  if(won){streak++;save()}
+  status();
+  const title=won?"Gewonnen! Alle drie de rondes goed.":fout?"Game over: de volgorde klopte niet helemaal.":`Ronde ${round+1} is goed!`;
+  const list=(over?[...played]:goed).sort(byDate);
+  const copyBtn=over?`<button id="copy">Kopieer resultaat</button><span id="copyMsg" role="status"></span>`:"";
+  $("#game").innerHTML=`<h2 class="${fout?"bad":"good"}">${title}</h2><p>${over?"Alle kaarten uit deze run":"De kaarten uit deze ronde"}, van oud naar nieuw:</p><ol id="answers">${list.map(e=>{
+    const cls=over&&fout&&cards.includes(e)?(wrongSet.has(e)?"wrong":"ok"):"";
+    return `<li class="${cls}"><b>${show(e)}</b><br>${e[1]}<br><small>${e[2]}. Wist je dat? ${e[3]}</small></li>`;
+  }).join("")}</ol><div class="actions"><button class="main" id="next">${over?"Opnieuw beginnen":"Volgende ronde"}</button>${copyBtn}</div>`;
+  $("#next").onclick=over?start:()=>{round++;deal()};
+  if(over){
+    $("#copy").onclick=async()=>{
+      const text=shareText(won,round);
+      const msg=$("#copyMsg");
+      try{
+        await navigator.clipboard.writeText(text);
+        msg.textContent="Gekopieerd!";
+      }catch(err){
+        const ta=document.createElement("textarea");
+        ta.value=text;document.body.append(ta);ta.select();
+        document.execCommand("copy");ta.remove();
+        msg.textContent="Gekopieerd!";
+      }
+      setTimeout(()=>{if(msg)msg.textContent=""},2500);
+    };
+  }
+  scrollTo(0,0);
+}
+start();
+</script>
+</body>
+</html>
