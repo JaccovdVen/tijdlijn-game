@@ -3,49 +3,380 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Zet historische en recente gebeurtenissen op de juiste dagvolgorde (3, 4 en 5 kaarten). Eén fout en je bent af — haal jij alle drie de rondes?">
-<title>Tijdlijn — Het chronologische spel</title>
+<title>Tijdlijn</title>
 <style>
-:root{color-scheme:light dark;--bg:#e9eef2;--card:#fff;--ink:#15253a;--soft:#52657c;--line:#1f6f8b;--good:#1d7a46;--bad:#b3304a}
-@media(prefers-color-scheme:dark){:root{--bg:#101c2b;--card:#1b2c42;--ink:#eef3f8;--soft:#a9bbcf;--line:#63bcd6;--good:#66d195;--bad:#ff8398}}
+:root{color-scheme:light dark;--bg:#e9eef2;--panel:#fff;--card:#fff;--dark:#15253a;--ink:#15253a;--soft:#52657c;--line:#1f6f8b;--on:#e9eef2;--good:#1d7a46;--bad:#b3304a}
+@media(prefers-color-scheme:dark){:root{--bg:#101c2b;--panel:#1b2c42;--card:#1b2c42;--dark:#eef3f8;--ink:#eef3f8;--soft:#a9bbcf;--line:#63bcd6;--on:#101c2b;--good:#66d195;--bad:#ff8398}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Trebuchet MS",system-ui,sans-serif}
-main{max-width:1000px;margin:auto;padding:24px 16px}
-h1{font:700 2.4rem Georgia,serif;margin:0}
-#status{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:12px 0 24px}
-.step{flex:1;min-width:80px;border-top:6px solid #8885;padding-top:4px;color:var(--soft)}
-.step.on{border-color:var(--line);color:var(--ink);font-weight:700}
-#streak{width:100%}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.5 "Trebuchet MS",system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:20px 16px;position:relative;text-align:center}
+h1{font:700 1.5rem Georgia,serif;margin:0}
+.home h1{font-size:2.4rem;margin-top:12vh}
+#status{display:flex;justify-content:center;gap:20px;margin:6px 0 30px;color:var(--soft)}
+button{font:inherit;background:var(--panel);color:var(--ink);border:2px solid var(--line);border-radius:6px;padding:8px 18px;margin:4px;cursor:pointer}
+button:hover{border-color:var(--line)}
+button:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+button.main{background:var(--line);color:var(--on);font-weight:700}
+.big{font-size:1.6rem;padding:14px 64px}
+.corner{position:absolute;top:14px;right:12px;text-align:right;z-index:5}
+#menu{display:flex;flex-direction:column;background:var(--panel);border:2px solid var(--line);padding:8px;border-radius:14px}
+#menu[hidden]{display:none}
+.row{margin-top:22px}
+#fact{margin:44px auto 0;max-width:460px;color:var(--soft);font-size:.9rem}
 #list{display:flex;gap:10px;list-style:none;padding:18px 0;margin:0;background:linear-gradient(var(--line),var(--line)) center/100% 4px no-repeat}
-.card{flex:1;min-width:0;background:var(--card);border:2px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:170px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;overflow-wrap:anywhere}
+.card{flex:1;min-width:0;background:var(--card);color:var(--dark);border:2px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;min-height:180px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;overflow-wrap:anywhere;box-shadow:none}
+.card button{background:transparent}
+.card small{color:var(--soft)}
 .card.drag{opacity:.3}
-.ghost{position:fixed;pointer-events:none;opacity:.9;z-index:9;rotate:2deg}
-.card small,.ends,li small{color:var(--soft)}
+.ghost{position:fixed;pointer-events:none;z-index:9;rotate:2deg}
+.card.locked{cursor:default;border-style:dashed}
+.card.right{border:4px solid var(--good)}
+.card.wrong{border:4px solid var(--bad)}
 .ends{display:flex;justify-content:space-between}
-.moves{display:flex;gap:6px}
-.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
-button{font:inherit;border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:6px;padding:6px 14px;cursor:pointer}
-button.main{background:var(--line);color:var(--bg);font-weight:700}
-button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-#answers{padding:0;list-style:none}
-#answers li{border-left:4px solid var(--line);padding:4px 0 12px 14px}
-#answers li.ok{border-color:var(--good)}
-#answers li.wrong{border-color:var(--bad)}
+#hint{font-size:.9rem;padding:6px 12px}
+.hint{color:var(--soft);font-size:.9rem}
 .good{color:var(--good)}.bad{color:var(--bad)}
-#copyMsg{font-size:.95rem;color:var(--good);font-weight:700}
+details{margin-top:8px;font-size:.9rem;cursor:auto}
+summary{cursor:pointer;text-decoration:underline}
+.line{list-style:none;margin:0 0 20px 8px;padding:0;border-left:4px solid var(--line);text-align:left}
+.line li{position:relative;padding:2px 0 8px 22px}
+.line li::before{content:"";position:absolute;left:-10px;top:8px;width:16px;height:16px;border-radius:50%;background:var(--good)}
+.line li.wrong::before{background:var(--bad)}
+.line li.wrong summary{color:var(--bad)}
+.line summary{text-decoration:none;font-size:1.05rem}
+.line strong{font:700 1.4rem Georgia,serif;display:inline-block;min-width:5.5em}
+.all .line li::before{background:var(--line)}
+.slots{display:flex;align-items:center;gap:6px;list-style:none;padding:16px 4px;overflow-x:auto;background:linear-gradient(var(--line),var(--line)) center/100% 4px no-repeat}
+.slots li{flex:none}
+.slots li:first-child{margin-left:auto}.slots li:last-child{margin-right:auto}
+.slots button{margin:0;padding:8px 12px;border-color:var(--line)}
+.slots .placed{width:130px;min-height:120px;background:var(--card);color:var(--dark);border-radius:12px;border:3px solid transparent;padding:8px;font-size:.9rem}
+.slots .placed b{display:block;font:700 1.3rem Georgia,serif}
+.slots .right{border-color:var(--good)}
+.slots .wrong{border:4px solid var(--bad)}
+.next.card{min-height:0;cursor:auto;max-width:320px;margin:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.grid .card{min-height:110px;margin:0;display:block;cursor:pointer;touch-action:auto}
+.grid summary{text-decoration:none;list-style:none}
+.grid summary::-webkit-details-marker{display:none}
+.grid .empty{display:flex;align-items:center;justify-content:center;background:var(--panel);color:var(--soft);border-style:dashed;font-size:2rem;cursor:default}
+#list.vert{flex-direction:column;background-size:4px 100%}
+.vert .card{min-height:0}
 @media(max-width:700px){#list{flex-direction:column;background-size:4px 100%}.card{min-height:0}}
+body{display:flex;flex-direction:column}
+main{width:100%;margin:auto}
+.home h1{margin-top:0}
+.home main{padding:80px 16px 40px}
+.chosen{display:table;margin:24px auto 0;padding:10px 28px;border:3px solid var(--line);border-radius:8px;background:var(--panel);color:var(--soft);font-size:.85rem}
+.chosen strong{display:block;color:var(--ink);font:700 1.5rem Georgia,serif}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.row button{margin:0}
+.line{display:table;margin:0 auto 20px;max-width:100%}
+.corner{right:16px}
+#menu{text-align:center}
+.home .corner{position:fixed}
+.home main{max-width:none;min-height:100vh;margin:0;padding:90px 20px;display:flex;flex-direction:column;justify-content:center}
+.home main::before{content:"";position:absolute;inset:8px;border:2px solid var(--line);border-radius:12px;opacity:.3;pointer-events:none}
+.home h1{font-size:clamp(3rem,10vw,5rem);line-height:1.1}
+.home .corner{position:absolute;top:20px;right:20px}
+.home .corner>button{margin:0}
+.home #album,.home #daily,.home #all{position:absolute;margin:0;z-index:1}
+.home #album{top:20px;left:20px}
+.home #daily{bottom:20px;left:20px;max-width:46%}
+.home #all{bottom:20px;right:20px;max-width:46%}
+.home #fact{margin-top:32px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));grid-auto-flow:dense}
+.grid .card{font-size:1rem;cursor:auto;user-select:text;-webkit-user-select:text}
+.grid summary{cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px}
+.grid .yr{font:700 1.6rem Georgia,serif;color:var(--line);border-bottom:2px solid var(--line);width:100%;padding-bottom:4px}
+.grid .ttl{font-weight:700;font-size:1.05rem;line-height:1.35}
+.grid .more::after{content:"Meer info";font-size:.85rem;color:var(--soft);text-decoration:underline}
+.grid [open] .more::after{content:"Sluiten"}
+.grid .card[open]{grid-column:1/-1}
+.grid p{max-width:520px;margin:14px auto 4px;line-height:1.55}
+#status{flex-wrap:wrap;align-items:center}
+#status .record{width:100%}
+.record{font:700 1.2rem Georgia,serif;color:var(--ink)}
+.record::after{content:"";display:block;width:80px;margin:6px auto 0;border-bottom:3px solid var(--line)}
+.line summary{display:grid;grid-template-columns:auto 7.5em 1fr;column-gap:8px;align-items:baseline}
+.line summary::before{content:"▸"}
+.line details[open]>summary::before{content:"▾"}
+.line strong{min-width:0}
+.line li.wrong::before{border-radius:2px}
+.filters{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:16px}
+input,select{font:inherit;padding:8px 10px;border:2px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+@media(max-width:700px){
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid .card{padding:8px;overflow-wrap:anywhere}
+.line summary{grid-template-columns:auto 6.5em 1fr}
+.line strong{font-size:1.1rem}
+.home h1{margin-bottom:0}
+#status{margin-bottom:12px}
+#list{gap:8px;padding:8px 0}
+.card{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 8px;padding:8px 10px}
+.card small{display:none}
+.card details{margin-top:2px}
+.card .moves{flex-direction:column;gap:2px}
+.card .moves button{margin:0;padding:2px 14px}
+.card>b,.card>span{grid-column:1/-1}
+.next.card{display:block}
+.grid .card{display:block}
+}
+body.kerst{--bg:#0f3d2b;--panel:#17503a;--card:#fff8ea;--dark:#2a1a14;--ink:#fff8ea;--soft:#dbe7dd;--line:#e0b04a;--on:#2a1a14;--good:#6fe09a;--bad:#ff8a8a;background:linear-gradient(#0f3d2b,#06221a) fixed}
+.kerst .card,.kerst .slots .placed{color:var(--dark)}
+.kerst .card{--soft:#6a5a4a;--line:#a31f2d}
+.kerst .slots .placed b,.next.card>strong{color:#a31f2d}
+.next.card>strong{font:700 1.8rem Georgia,serif;letter-spacing:4px}
+.kerst .next.card>strong{color:#a31f2d}
+.next.card>strong{color:var(--line)}
+.kerst .next.card>strong{color:#a31f2d}
+dialog{background:var(--panel);color:var(--ink);border:3px solid var(--line);border-radius:12px;text-align:center;padding:24px}
+dialog::backdrop{background:#000a}
+.line{display:block;max-width:600px;margin:0 auto 20px}
+.line summary{grid-template-columns:auto 6.5em minmax(0,1fr);overflow-wrap:anywhere}
+input,select{max-width:100%;min-width:0}
+
+:root{color-scheme:dark;--bg:#0b1626;--panel:#15273f;--card:#1a2f4b;--dark:#eef6ff;--ink:#eef6ff;--soft:#a9c0da;--line:#5fd3f3;--on:#06121f;--good:#66d195;--bad:#ff8398}
+body{--tw:clamp(44px,13vw,170px)}
+#bg{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background:repeating-linear-gradient(90deg,transparent 0 118px,#ffffff08 118px 120px),linear-gradient(#10223a,#081120 75%,#1b304a 75%,#081120)}
+.kerst #bg{display:none}
+#bg .klok{position:absolute;left:50%;top:45%;width:min(70vw,460px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:14px double #5fd3f3;opacity:.13;background:repeating-conic-gradient(#5fd3f3 0 1deg,transparent 1deg 30deg)}
+.klok::before,.klok::after{content:"";position:absolute;left:calc(50% - 4px);bottom:50%;width:8px;height:36%;background:#eef6ff;transform-origin:bottom;animation:draai 60s linear infinite}
+.klok::after{height:24%;animation-duration:720s}
+.buis{position:absolute;top:4%;bottom:4%;width:calc(var(--tw) - 12px);display:flex;flex-direction:column}
+.buis.l{left:6px}.buis.r{right:6px}
+.kap{height:34px;flex:none;border-radius:8px;background:linear-gradient(90deg,#33465c,#b8c9da 35%,#54687f 70%,#24344a)}
+.glas{flex:1;position:relative;overflow:hidden;margin:0 6px;border:2px solid #9fe8ff66;border-width:0 2px;background:linear-gradient(90deg,#5fd3f344,#5fd3f30d 30%,#5fd3f31a 70%,#5fd3f340)}
+.glas svg{position:absolute;left:8%;top:35%;width:84%;shape-rendering:crispEdges;animation:zweef 5s ease-in-out infinite alternate}
+.r .glas svg{animation-delay:-2.5s}
+.glas i{position:absolute;bottom:-20px;width:9px;height:9px;border:2px solid #bff1ff;border-radius:50%;opacity:.6;animation:bel 8s linear infinite}
+.r .glas i{animation-direction:reverse}
+body:not(.home) #bg .buis{opacity:.25}
+@media(min-width:1380px){body:not(.home) #bg .buis{opacity:1}}
+@keyframes bel{to{bottom:100%}}@keyframes zweef{to{translate:0 -18px}}@keyframes draai{to{rotate:360deg}}
+@media(prefers-reduced-motion:reduce){#bg *,#bg *::before,#bg *::after{animation:none!important}}
+.home main{max-width:min(560px,calc(100% - 2*var(--tw)));margin:auto;padding:30px 6px}
+.home main::before{display:none}
+.home h1{font-size:clamp(2.4rem,9vw,5rem)}
+.home button.chosen{display:block;margin:22px auto 0;cursor:pointer}
+.home #menu{margin:8px auto 0;max-width:280px}
+.home .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.home #album,.home #daily,.home #all{position:static;max-width:none}
+.common{--r:#4da3ff}.rare{--r:#ff8c2b}.epic{--r:#b469ff}.legendary{--r:#ffd23f}
+.ach{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:20px}
+.badge,#toast{background:var(--panel);border:3px solid var(--r);border-radius:8px;padding:10px}
+.badge b,.badge span,.badge small,#toast b,#toast small{display:block}
+.badge small,#toast small{color:var(--r);font-weight:700}
+.badge.dicht{opacity:.45;border-style:dashed}
+.legendary:not(.dicht){box-shadow:0 0 14px #ffd23f99}
+table{margin:0 auto 24px;border-collapse:collapse;text-align:left}td{padding:5px 12px;border-bottom:1px solid #5fd3f344}
+#toast{position:fixed;inset:12px 12px auto auto;margin:0;color:var(--ink);text-align:left;max-width:270px;pointer-events:none;animation:in .3s ease-out}
+@keyframes in{from{translate:110% 0}}
+
+#bg{background:repeating-linear-gradient(90deg,transparent 0 92px,#ffffff0a 92px 96px),repeating-linear-gradient(transparent 0 92px,#ffffff0a 92px 96px),linear-gradient(#10223a 0 40%,#0d1c31 40% 75%,#1b304a 75% 76%,#0b1628 76%)}
+#bg .klok{border:0;border-radius:0;background:none;opacity:.17;height:auto}
+.klok::before,.klok::after{content:none}
+#bg .kap{width:100%;height:auto;border-radius:0;background:none}
+#bg .glas{border-width:0 4px;border-color:#9fe8ff55;background:linear-gradient(90deg,#5fd3f355 0 12%,#5fd3f322 12% 24%,#5fd3f30d 24% 76%,#5fd3f322 76% 88%,#5fd3f344 88%)}
+#bg .glas .fig{left:4%;width:92%;top:32%;animation-timing-function:steps(9)}
+#bg .glas i{width:4px;height:4px;border:0;border-radius:0;background:none;box-shadow:0 -4px #bff1ff,0 4px #bff1ff,-4px 0 #bff1ff,4px 0 #bff1ff;animation-timing-function:steps(80)}
 </style>
 </head>
 <body>
+<div id="bg" aria-hidden="true"></div>
+<div id="toast" popover="manual" role="status"></div>
 <main>
 <h1>Tijdlijn</h1>
 <div id="status"></div>
 <div id="game"></div>
+<p id="fact"></p>
 </main>
 <script>
 // [datum, titel, categorie, weetje]
 const G="Geboorte",S="Sterfte",H="Historisch moment",O="Ontdekking/uitvinding";
+const M="Muziek";
 const DATA=[
+["-0911","Begin van het Nieuw-Assyrische Rijk",H,"","Een nieuwe koning bracht Assyrië weer tot grote macht."],
+["-0883","Assurnasirpal II wordt koning van Assyrië",H,"","Hij bouwde een prachtige nieuwe hoofdstad, Nimrud."],
+["-0853","Slag bij Qarqar",H,"","Een bondgenootschap van koningen verzette zich tegen Assyrië."],
+["-0814","Stichting van Carthago (volgens overlevering)",H,"","Feniciërs bouwden een stad in Noord-Afrika."],
+["-0776","Eerste Olympische Spelen (volgens overlevering)",H,"","Sportwedstrijden ter ere van Zeus."],
+["-0753","Stichting van Rome (volgens de legende)",H,"","Het verhaal van Romulus en Remus."],
+["-0722","Assyriërs veroveren Samaria",H,"","Het einde van het noordelijke koninkrijk Israël."],
+["-0701","Assyriërs belegeren Jeruzalem",H,"","Koning Sanherib viel Juda binnen."],
+["-0671","Assyriërs veroveren Egypte",H,"","Een rijk uit Mesopotamië drong door tot de Nijl."],
+["-0621","Draco's wetten in Athene",H,"","Zeer strenge wetten; vandaar het woord draconisch."],
+["-0612","Val van Nineve",H,"","De hoofdstad van Assyrië werd verwoest."],
+["-0594","Hervormingen van Solon",H,"","Een wetgever in Athene schafte schuldslavernij af."],
+["-0585","Zonsverduistering die Thales zou hebben voorspeld",O,"","Een Griekse denker en een dag die donker werd."],
+["-0587","Babyloniërs verwoesten Jeruzalem",H,"","De tempel ging in vlammen op."],
+["-0551","Geboorte van Confucius (volgens overlevering)",G,"","Chinese leraar over goed gedrag en bestuur."],
+["-0546","Cyrus verslaat koning Croesus",H,"","De Perzen veroverden het rijke Lydië."],
+["-0539","Cyrus verovert Babylon",H,"","De Perzische koning nam de grote stad in."],
+["-0530","Sterfte van Cyrus de Grote",S,"","De stichter van het Perzische Rijk."],
+["-0525","Perzen veroveren Egypte",H,"","Koning Cambyses trok de Nijl op."],
+["-0509","Begin van de Romeinse Republiek",H,"","Rome verjoeg zijn laatste koning."],
+["-0508","Hervormingen van Cleisthenes",H,"","Een belangrijke stap naar democratie in Athene."],
+["-0486", "Sterfte van koning Darius I", S, "", "Perzische koning die een enorm rijk bestuurde."],
+["-0429", "Sterfte van Pericles", S, "", "Leider van Athene in zijn bloeitijd."],
+["-0342", "Aristoteles wordt leraar van Alexander", H, "", "Een beroemde filosoof onderwees een prins."],
+["-0331", "Slag bij Gaugamela", H, "", "Alexander versloeg de Perzische koning beslissend."],
+["-0030", "Sterfte van Cleopatra", S, "", "De laatste koningin van Egypte."],
+["-0004", "Sterfte van Herodes de Grote", S, "", "Koning van Judea en groot bouwer."],
+["0037", "Caligula wordt keizer", H, "", "Een Romeinse keizer met een slechte reputatie."],
+["0068", "Sterfte van keizer Nero", S, "", "Hij was de laatste van zijn dynastie."],
+["0180", "Sterfte van Marcus Aurelius", S, "", "Keizer en filosoof."],
+["0285", "Diocletianus verdeelt het bestuur van het rijk", H, "", "Het rijk kreeg een oostelijk en westelijk bestuur."],
+["0395", "Romeinse Rijk definitief gesplitst", H, "", "Na een keizer kregen zijn twee zonen elk een helft."],
+["0481", "Clovis wordt koning van de Franken", H, "", "Hij verenigde de Franken."],
+["0529", "Wetboek van Justinianus", H, "", "Romeins recht werd gebundeld."],
+["0537-12-27", "Hagia Sophia ingewijd", H, "", "Een reusachtige kerk in Constantinopel."],
+["0871", "Alfred de Grote wordt koning", H, "", "Hij verzette zich tegen de Vikingen."],
+["1054", "Schisma tussen oost en west", H, "", "De kerk viel uiteen in katholiek en orthodox."],
+["1096", "Eerste Kruistocht vertrekt", H, "", "Legers uit Europa trokken naar het Midden-Oosten."],
+["1206", "Dzjengis Khan wordt leider van de Mongolen", H, "", "Het begin van een gigantisch rijk."],
+["1271", "Marco Polo vertrekt naar China", O, "", "Een reis van een Venetiaanse koopman."],
+["1321", "Sterfte van Dante", S, "", "Italiaanse dichter van de Goddelijke Komedie."],
+["1337", "Honderdjarige Oorlog begint", H, "", "Een lang conflict tussen Engeland en Frankrijk."],
+["1455", "Gutenberg drukt zijn Bijbel", O, "", "Een van de eerste grote boeken met losse drukletters."],
+["1475-03-06", "Geboorte van Michelangelo", G, "", "Beeldhouwer en schilder van de Sixtijnse Kapel."],
+["1543-05-24", "Sterfte van Copernicus", S, "", "Astronoom die de zon centraal zette."],
+["1564-04-26", "Doop van Shakespeare", G, "", "Engelse toneelschrijver."],
+["1574-10-03", "Leidens Ontzet", H, "", "Een belegerde Hollandse stad werd bevrijd."],
+["1579-01-23", "Unie van Utrecht", H, "", "Noordelijke gewesten sloten een verbond."],
+["1588", "De Spaanse Armada wordt verslagen", H, "", "Een grote vloot mislukte tegen Engeland."],
+["1600-12-31", "Oprichting Britse East India Company", H, "", "Een Engels handelsbedrijf op Azië."],
+["1606-07-15", "Geboorte van Rembrandt", G, "", "Schilder van de Nachtwacht."],
+["1610", "Galileo ziet manen bij Jupiter", O, "", "Een ontdekking met een telescoop."],
+["1632-10-31", "Doop van Johannes Vermeer", G, "", "Schilder van het Meisje met de parel."],
+["1649-01-30", "Karel I van Engeland onthoofd", S, "", "Een koning werd door zijn parlement ter dood veroordeeld."],
+["1672-08-20", "De gebroeders De Witt worden vermoord", S, "", "Nederlandse politici gedood door een menigte."],
+["1685-03-21", "Geboorte van Johann Sebastian Bach", G, "", "Duitse componist."],
+["1703-05-27", "Sint-Petersburg gesticht", H, "", "Een tsaar bouwde een nieuwe stad."],
+["1769-08-15", "Geboorte van Napoleon", G, "", "Franse generaal en keizer."],
+["1770-12-17", "Doop van Beethoven", G, "", "Componist van de Negende Symfonie."],
+["1773-12-16", "Boston Tea Party", H, "", "Kolonisten gooiden thee in de haven."],
+["1793-01-21", "Lodewijk XVI onthoofd", S, "", "Een Franse koning onder de guillotine."],
+["1799", "Vondst van de Steen van Rosetta", O, "", "Sleutel tot het lezen van hiërogliefen."],
+["1804-12-02", "Napoleon kroont zich tot keizer", H, "", "Een plechtigheid in de Notre-Dame."],
+["1815-03-16", "Willem I wordt koning der Nederlanden", H, "", "Het begin van het Nederlandse koninkrijk."],
+["1821-05-05", "Sterfte van Napoleon", S, "", "Hij stierf in ballingschap op een eiland."],
+["1825-09-27", "Eerste openbare stoomspoorlijn", O, "", "In Engeland reed een stoomtrein voor publiek."],
+["1839-09-20", "Eerste Nederlandse spoorlijn", H, "", "Van Amsterdam naar Haarlem."],
+["1848-11-03", "Grondwet van Thorbecke", H, "", "Nederland kreeg meer parlementaire macht."],
+["1863-01-01", "Lincolns Emancipatieproclamatie", H, "", "Slaven in opstandige staten werden vrij verklaard."],
+["1863-07-01", "Nederland schaft de slavernij af", H, "", "Nu herdacht als Keti Koti."],
+["1869-11-17", "Opening van het Suezkanaal", H, "", "Een vaarweg tussen twee zeeën."],
+["1879-10-22", "Edisons gloeilamp brandt urenlang", O, "", "Een doorbraak voor elektrisch licht."],
+["1883-08-27", "Uitbarsting van de Krakatau", H, "", "Een vulkaan bij Java ontplofte."],
+["1889-03-31", "Eiffeltoren voltooid", H, "", "IJzeren toren in Parijs."],
+["1893-09-19", "Vrouwenkiesrecht in Nieuw-Zeeland", H, "", "Als eerste land liet het vrouwen stemmen."],
+["1895-11-08", "Röntgen ontdekt röntgenstraling", O, "", "Straling waarmee je botten kunt zien."],
+["1896-04-06", "Eerste moderne Olympische Spelen", H, "", "Gehouden in Athene."],
+["1901-12-10", "Eerste Nobelprijzen uitgereikt", H, "", "Prijzen voor wetenschap, literatuur en vrede."],
+["1914-06-28", "Aanslag op Frans Ferdinand", S, "", "De aanleiding voor een wereldoorlog."],
+["1917-11-07", "Oktoberrevolutie in Rusland", H, "", "De bolsjewieken grepen de macht."],
+["1922-11-04", "Ontdekking van het graf van Toetanchamon", O, "", "Howard Carter vond een faraograf."],
+["1927-05-21", "Lindbergh vliegt solo over de oceaan", H, "", "Van New York naar Parijs."],
+["1929-10-29", "Beurskrach op Wall Street", H, "", "Het begin van een wereldcrisis."],
+["1932-05-28", "Afsluitdijk gesloten", H, "", "De Zuiderzee werd een meer."],
+["1937-05-06", "Ramp met de Hindenburg", H, "", "Een luchtschip vloog in brand."],
+["1939-09-01", "Duitsland valt Polen binnen", H, "", "Het begin van de Tweede Wereldoorlog in Europa."],
+["1940-05-14", "Bombardement op Rotterdam", H, "", "Het centrum van de stad werd verwoest."],
+["1944-06-06", "D-Day", H, "", "Geallieerden landden in Normandië."],
+["1945-08-06", "Atoombom op Hiroshima", H, "", "Het eerste gebruik van een atoomwapen in oorlog."],
+["1945-08-17", "Indonesië roept de onafhankelijkheid uit", H, "", "Soekarno las de verklaring voor."],
+["1945-10-24", "Oprichting van de Verenigde Naties", H, "", "Een organisatie voor vrede."],
+["1948-12-10", "Universele Verklaring van de Rechten van de Mens", H, "", "Rechten die voor iedereen gelden."],
+["1953-05-29", "Eerste beklimming van de Mount Everest", H, "", "Hillary en Tenzing haalden de top."],
+["1955-12-01", "Rosa Parks weigert op te staan", H, "", "Protest tegen rassenscheiding in een bus."],
+["1963-08-28", "Toespraak I Have a Dream", H, "", "Martin Luther King sprak over gelijkheid."],
+["1968-04-04", "Sterfte van Martin Luther King", S, "", "Burgerrechtenleider vermoord."],
+["1975-04-04", "Oprichting van Microsoft", H, "", "Bedrijf van Bill Gates en Paul Allen."],
+["1975-11-25", "Suriname wordt onafhankelijk", H, "", "Het land maakte zich los van Nederland."],
+["1978-07-25", "Eerste reageerbuisbaby geboren", O, "", "Louise Brown, na bevruchting buiten het lichaam."],
+["1981-08-01", "Muziekzender MTV begint", M, "", "Televisie vol videoclips."],
+["1984-01-24", "Apple presenteert de Macintosh", O, "", "Een computer met een muis."],
+["1988-06-25", "Nederland wordt Europees kampioen voetbal", H, "", "Oranje won de finale."],
+["1991-12-26", "Sovjet-Unie houdt op te bestaan", H, "", "Het einde van een grootmacht."],
+["1994-05-10", "Mandela wordt president", H, "", "De eerste zwarte president van Zuid-Afrika."],
+["1997-06-26", "Eerste Harry Potter-boek verschijnt", H, "", "Een jongen ontdekt dat hij tovenaar is."],
+["2001-09-11", "Aanslagen van 11 september", H, "", "Vliegtuigen troffen onder meer New York."],
+["2003-04-14", "Menselijk genoom in kaart gebracht", O, "", "Bijna al ons DNA werd afgelezen."],
+["2004-02-04", "Facebook gaat online", H, "", "Een netwerk dat begon op een universiteit."],
+["2005-02-14", "Oprichting van YouTube", O, "", "Website om video's te delen."],
+["2008-09-10", "Deeltjesversneller LHC gestart", O, "", "Een enorme ring onder Zwitserland en Frankrijk."],
+["2010-04-03", "Eerste iPad te koop", O, "", "Apples tabletcomputer."],
+["2012-10-14", "Baumgartner springt van de rand van de ruimte", H, "", "Een sprong vanuit een ballon."],
+["2015-12-12", "Klimaatakkoord van Parijs", H, "", "Landen spraken af de opwarming te beperken."],
+["2016-06-23", "Brexit-referendum", H, "", "De Britten stemden over de EU."],
+["2019-04-10", "Eerste foto van een zwart gat", O, "", "Een oranje ring om een donkere vlek."],
+["2020-03-11", "WHO noemt corona een pandemie", H, "", "Een virus verspreidde zich wereldwijd."],
+["2021-12-25", "Lancering James Webb-telescoop", O, "", "Een grote telescoop in de ruimte."],
+["2022-11-30", "ChatGPT wordt gelanceerd", O, "", "Een chatbot op basis van AI."],
+["-0430","Pest in Athene",H,""],
+["-0404","Athene geeft zich over aan Sparta",H,""],
+["-0338","Slag bij Chaeronea",H,""],
+["-0334","Alexander trekt Azië binnen",H,""],
+["-0264","Eerste Punische Oorlog begint",H,""],
+["-0216","Slag bij Cannae",H,""],
+["-0202","Slag bij Zama",H,""],
+["-0133","Tiberius Gracchus wordt vermoord",S,""],
+["-0049","Caesar steekt de Rubicon over",H,""],
+["-0031","Zeeslag bij Actium",H,""],
+["0009","Varusslag",H,""],
+["0014","Sterfte van keizer Augustus",S,""],
+["0043","Romeinen vallen Britannia binnen",H,""],
+["0117","Romeinse Rijk op zijn grootst",H,""],
+["0212","Romeins burgerrecht voor alle vrije inwoners",H,""],
+["0325","Concilie van Nicea",H,""],
+["0378","Slag bij Adrianopel",H,""],
+["0451","Slag op de Catalaunische velden",H,""],
+["0622","Mohammed vertrekt naar Medina",H,""],
+["0732","Slag bij Poitiers",H,""],
+["0843","Verdrag van Verdun",H,""],
+["0962-02-02","Otto I wordt tot keizer gekroond",H,""],
+["1077","Tocht naar Canossa",H,""],
+["1347","De pest bereikt Europa",H,""],
+["1415-10-25","Slag bij Azincourt",H,""],
+["1498-05-20","Vasco da Gama bereikt India",O,""],
+["1522-09-06","Eerste reis om de wereld voltooid",O,""],
+["1543","Copernicus zet de zon in het midden",O,""],
+["1648-05-15","Vrede van Münster",H,""],
+["1666-09-02","Grote brand van Londen",H,""],
+["1962-10-05","Eerste Beatles-single: Love Me Do",M,""],
+["1969-08-15","Festival Woodstock begint",M,""],
+["1975-10-31","Queen brengt Bohemian Rhapsody uit",M,""],
+["1982-11-30","Michael Jacksons album Thriller verschijnt",M,""],
+["1985-07-13","Live Aid",M,""],
+["-0490","Slag bij Marathon",H,"De hardloopafstand marathon is naar deze plek genoemd."],
+["-0480","Zeeslag bij Salamis",H,"De Griekse vloot versloeg een grotere Perzische vloot."],
+["-0447","Bouw van het Parthenon begint",H,"De tempel was gewijd aan Athena."],
+["-0399","Sterfte van Socrates",S,"Hij moest de gifbeker drinken."],
+["-0356","Geboorte van Alexander de Grote",G,"Aristoteles werd later zijn leraar."],
+["-0323","Sterfte van Alexander de Grote",S,"Hij overleed in Babylon."],
+["-0221","China wordt verenigd onder Qin Shi Huangdi",H,"Zijn graf wordt bewaakt door het terracottaleger."],
+["-0218","Hannibal trekt over de Alpen",H,"Hij nam olifanten mee."],
+["-0146","Rome verwoest Carthago",H,"Daarmee eindigden de Punische oorlogen."],
+["-0073","Opstand van Spartacus begint",H,"Spartacus was een gladiator."],
+["-0027","Augustus wordt de eerste Romeinse keizer",H,"De maand augustus is naar hem genoemd."],
+["0064","Grote brand van Rome",H,"Keizer Nero gaf christenen de schuld."],
+["0079","Uitbarsting van de Vesuvius",H,"Pompeï bleef onder de as bewaard."],
+["0122","Bouw van de Muur van Hadrianus begint",H,"De muur ligt in het noorden van Engeland."],
+["0313","Edict van Milaan",H,"Christenen kregen godsdienstvrijheid."],
+["0410-08-24","Plundering van Rome door de Visigoten",H,"Hun leider was Alarik."],
+["0476-09-04","Laatste West-Romeinse keizer afgezet",H,"Hij heette Romulus Augustulus."],
+["0754-06-05","Bonifatius wordt bij Dokkum vermoord",S,"Hij was een Angelsaksische missionaris."],
+["0793-06-08","Vikingen overvallen Lindisfarne",H,"Dit geldt als het begin van de Vikingtijd."],
+["0800-12-25","Karel de Grote wordt tot keizer gekroond",H,"De paus kroonde hem in Rome."],
+["1066-10-14","Slag bij Hastings",H,"Willem de Veroveraar won en werd koning van Engeland."],
+["1099-07-15","Kruisvaarders veroveren Jeruzalem",H,"Dit was tijdens de Eerste Kruistocht."],
+["1215-06-15","Magna Carta wordt bezegeld",H,"Ook de koning moest zich aan regels houden."],
+["1302-07-11","Guldensporenslag",H,"11 juli is nu de feestdag van Vlaanderen."],
+["1431-05-30","Sterfte van Jeanne d'Arc",S,"Ze was ongeveer negentien jaar."],
+["1453-05-29","Val van Constantinopel",H,"De Ottomanen namen de stad in."],
+["1602-03-20","Oprichting van de VOC",H,"De VOC gaf verhandelbare aandelen uit."],
 ["-0044-03-15","Julius Caesar wordt vermoord",S,"Deze dag staat bekend als de Iden van maart."],
 ["1452-04-15","Geboorte van Leonardo da Vinci",G,"Hij was schilder, maar ook ingenieur en anatoom."],
 ["1492-10-12","Columbus bereikt de Bahama's",H,"Hij dacht dat hij in Azië was."],
@@ -99,61 +430,90 @@ const DATA=[
 ["2022-09-08","Sterfte van koningin Elizabeth II",S,"Ze regeerde ruim 70 jaar."]
 ];
 
+const INFO={"-0490":"Een veldslag waarin de Atheners een Perzisch invasieleger versloegen.","-0480":"Een gevecht tussen oorlogsschepen van Grieken en Perzen bij een eiland vlak bij Athene.","-0447":"Het Parthenon is de beroemde marmeren tempel op de Akropolis in Athene.","-0399":"Socrates was een filosoof uit Athene die mensen met vragen aan het denken zette.","-0356":"Alexander was een Macedonische koning die een enorm rijk veroverde.","-0323":"Na de dood van deze veroveraar viel zijn rijk uit elkaar onder zijn generaals.","-0221":"Een koning versloeg de andere Chinese staten en werd de eerste keizer.","-0218":"Een generaal uit Carthago viel Italië binnen via de bergen.","-0146":"Carthago was een machtige stad in Noord-Afrika en de grote rivaal van Rome.","-0073":"Tot slaaf gemaakte gladiatoren kwamen in opstand tegen Rome.","-0044-03-15":"Een machtige Romeinse leider werd door senatoren neergestoken.","-0027":"De senaat gaf Octavianus de titel Augustus; daarmee begon het keizerrijk.","0064":"Een brand die dagenlang woedde en grote delen van Rome verwoestte.","0079":"Een vulkaan bij Napels bedolf Romeinse steden onder as.","0122":"Een lange verdedigingsmuur dwars over Groot-Brittannië, op last van een Romeinse keizer.","0313":"Een afspraak dat alle godsdiensten, ook het christendom, vrij beleden mochten worden.","0410-08-24":"Een Germaans volk nam de stad Rome in en plunderde haar.","0476-09-04":"Het moment dat vaak wordt gezien als het einde van het West-Romeinse Rijk.","0754-06-05":"Bonifatius probeerde onder andere de Friezen tot het christendom te bekeren.","0793-06-08":"Noormannen overvielen een klooster op een Engels eilandje.","0800-12-25":"Karel de Grote, koning van de Franken, heerste over een groot deel van Europa.","1066-10-14":"De veldslag waarmee de Normandiërs Engeland veroverden.","1099-07-15":"Christelijke legers uit Europa namen de heilige stad in.","1215-06-15":"Een Engels document dat de macht van de koning beperkte.","1302-07-11":"Vlaamse voetsoldaten versloegen een Frans ridderleger bij Kortrijk.","1431-05-30":"Een Franse boerendochter die een leger aanvoerde en op de brandstapel eindigde.","1453-05-29":"De hoofdstad van het Byzantijnse Rijk, nu Istanbul, werd veroverd.","1452-04-15":"Italiaanse kunstenaar en uitvinder, bekend van de Mona Lisa.","1492-10-12":"Een zeereis vanuit Spanje kwam aan in Amerika.","1517-10-31":"Een monnik uitte in stellingen kritiek op de kerk.","1584-07-10":"De leider van de Nederlandse Opstand tegen Spanje werd neergeschoten.","1602-03-20":"Een Nederlands handelsbedrijf dat op Azië voer.","1642-01-08":"Italiaanse wetenschapper die met een telescoop manen van Jupiter ontdekte.","1687-07-05":"Een boek van Isaac Newton over beweging en zwaartekracht.","1756-01-27":"Oostenrijkse componist van onder andere Die Zauberflöte.","1776-07-04":"De Amerikaanse koloniën verklaarden zich los van Groot-Brittannië.","1789-07-14":"Parijzenaars bestormden een gevangenis; het begin van de Franse Revolutie.","1796-05-14":"Een arts gebruikte koepokken om iemand tegen pokken te beschermen.","1809-02-12":"Britse bioloog die de evolutietheorie door natuurlijke selectie uitwerkte.","1815-06-18":"De veldslag in het huidige België waarin Napoleon definitief verloor.","1853-03-30":"Nederlandse schilder, bekend van de Zonnebloemen.","1859-11-24":"Het boek waarin Darwin uitlegt hoe soorten veranderen.","1865-04-15":"De Amerikaanse president die de slavernij hielp afschaffen overleed.","1867-11-07":"Onderzoekster van radioactiviteit.","1876-03-07":"Alexander Graham Bell legde zijn telefoon officieel vast.","1879-03-14":"Natuurkundige van de relativiteitstheorie.","1895-12-28":"Voor het eerst betaalde publiek om bewegende beelden van de Lumières te zien.","1903-12-17":"Twee broers vlogen met een zelfgebouwd vliegtuig met motor.","1912-04-15":"Een groot passagiersschip botste op een ijsberg.","1918-11-11":"Het moment dat de gevechten van de Eerste Wereldoorlog stopten.","1928-09-28":"De ontdekking van het eerste veelgebruikte antibioticum.","1929-06-12":"Joods meisje dat bekend werd door haar dagboek uit de onderduik.","1945-05-05":"Gesprekken over de overgave van de Duitse troepen in Nederland.","1947-12-16":"Een transistor is een piepkleine schakelaar die in alle computerchips zit.","1948-05-14":"De oprichting van de staat Israël werd bekendgemaakt.","1953-02-01":"Een zware storm en hoog water braken de dijken in Zuidwest-Nederland.","1953-04-25":"Wetenschappers beschreven de vorm van DNA: een gedraaide ladder.","1955-02-24":"Ondernemer achter de Mac en de iPhone.","1957-10-04":"Spoetnik 1 was een bal met antennes van de Sovjet-Unie: de eerste satelliet om de aarde.","1961-04-12":"Een Russische kosmonaut maakte de eerste bemande ruimtevlucht.","1963-11-22":"Een Amerikaanse president werd vanuit een gebouw beschoten.","1967-12-03":"Een patiënt kreeg het hart van een overleden donor.","1969-07-20":"Voor het eerst liepen er mensen op de maan.","1973-04-03":"Iemand belde op straat met een draagbare telefoon.","1977-08-16":"Amerikaanse zanger, de King of Rock-'n-Roll.","1980-12-08":"Zanger en lid van The Beatles.","1986-04-26":"Een reactor van een kerncentrale in de huidige Oekraïne ontplofte.","1989-11-09":"De muur die Berlijn in oost en west verdeelde ging open.","1990-02-11":"De Zuid-Afrikaanse strijder tegen apartheid kwam uit de gevangenis.","1996-07-05":"Het eerste zoogdier dat uit een volwassen cel werd gekloond.","1997-08-31":"De Britse prinses, eerste vrouw van Charles, verongelukte.","2001-01-15":"Start van de online encyclopedie die iedereen kan bewerken.","2002-01-01":"Mensen konden voor het eerst met euro's contant betalen.","2007-01-09":"Apple toonde zijn eerste smartphone.","2009-06-25":"Amerikaanse zanger, de King of Pop.","2012-07-04":"Een deeltje dat helpt verklaren waarom andere deeltjes massa hebben.","2013-04-30":"Nederland kreeg een nieuwe koning.","2022-09-08":"De Britse koningin overleed."};
+Object.assign(INFO,{"-0430":"Een dodelijke epidemie trof de stad tijdens een oorlog.","-0404":"Het einde van een lange oorlog tussen twee Griekse steden.","-0338":"Macedonië versloeg Athene en Thebe.","-0334":"Het begin van zijn veldtocht tegen de Perzen.","-0264":"Rome en Carthago gingen om Sicilië vechten.","-0216":"Hannibal omsingelde en vernietigde een groot Romeins leger.","-0202":"De Romein Scipio versloeg Hannibal.","-0133":"Hij wilde land verdelen onder arme Romeinen.","-0049":"Met zijn leger een riviertje oversteken betekende burgeroorlog.","-0031":"Octavianus versloeg Antonius en Cleopatra.","0009":"Germanen vernietigden drie Romeinse legioenen in een bos.","0014":"De eerste Romeinse keizer overleed.","0043":"Keizer Claudius begon de verovering van Engeland.","0117":"Onder keizer Trajanus reikte het tot aan de Perzische Golf.","0212":"Keizer Caracalla breidde het burgerrecht uit.","0325":"Bisschoppen vergaderden over het christelijk geloof.","0378":"De Goten versloegen en doodden een Romeinse keizer.","0451":"Romeinen en bondgenoten stopten Attila de Hun.","0622":"Deze tocht is het begin van de islamitische jaartelling.","0732":"Karel Martel stopte een Arabisch leger.","0843":"Het rijk van de Franken werd in drieën verdeeld.","0962-02-02":"Het begin van wat later het Heilige Roomse Rijk heet.","1077":"Een keizer vroeg de paus in de sneeuw om vergeving.","1347":"De Zwarte Dood kostte miljoenen mensen het leven.","1415-10-25":"Engelse boogschutters versloegen een Frans leger.","1498-05-20":"De eerste zeereis uit Europa rond Afrika naar India.","1522-09-06":"Een schip van Magellaans expeditie keerde terug in Spanje.","1543":"Zijn boek stelt dat de aarde om de zon draait.","1648-05-15":"Spanje erkende de Nederlandse Republiek.","1666-09-02":"De brand begon in een bakkerij.","1962-10-05":"Het debuut van de beroemdste band uit Liverpool.","1969-08-15":"Enorm openluchtfestival, symbool van de hippietijd.","1975-10-31":"Een lang nummer met een opera-stuk erin.","1982-11-30":"Een van de best verkochte albums ooit.","1985-07-13":"Benefietconcerten in Londen en Philadelphia tegen hongersnood."});
+const info=e=>e[4]||INFO[e[0]];
+const NOTE={"-0004": "Over het precieze jaar is discussie.", "-0587": "Sommige historici houden 586 v.Chr. aan.", "0079": "Over de precieze dag is discussie.", "1606-07-15": "Sommige onderzoekers denken dat zijn geboortejaar 1607 is.", "1879-10-22": "De proef begon al op 21 oktober.", "1895-12-28": "De Duitse broers Skladanowsky vertoonden kort daarvoor al films aan betalend publiek.", "1982-11-30": "Sommige bronnen noemen 29 november."};
+DATA.forEach(e=>{if(NOTE[e[0]])e[3]=(e[3]?e[3]+" ":"")+NOTE[e[0]]});
 const MONTHS="januari februari maart april mei juni juli augustus september oktober november december".split(" ");
-const parts=s=>s.match(/^(-?\d+)-(\d\d)-(\d\d)$/).slice(1).map(Number);
+const parts=s=>s.match(/^(-?\d+)(?:-(\d\d)-(\d\d))?$/).slice(1).map(v=>Number(v||0));
 const key=e=>{const[y,m,d]=parts(e[0]);return y*10000+m*100+d};
-const show=e=>{const[y,m,d]=parts(e[0]);return `${d} ${MONTHS[m-1]} ${y<0?-y+" v.Chr.":y}`};
+const show=e=>{const[y,m,d]=parts(e[0]);return (d?`${d} ${MONTHS[m-1]} `:"")+(y<0?-y+" v.Chr.":y)};
+const year=e=>parts(e[0])[0];
+const MODES={oud:["1000 v.Chr. – 499",-1000,499,[120,90,50,30,1]],midden:["500 – 1799",500,1799,[100,70,40,20,1]],nieuw:["1800 – nu",1800,2026,[30,20,10,5,1]],mix:["Tijdreiziger",-1000,2026,[200,120,60,30,1]]};
+let mode="nieuw";
+const SIZES=[3,3,4,4,5];
+let hint,locked,endless=false;
+const size=()=>endless?round+3:SIZES[round];
 const byDate=(a,b)=>key(a)-key(b);
 const $=s=>document.querySelector(s);
 let streak=0;
-try{streak=+localStorage.getItem("tijdlijnStreak")||0}catch(e){}
-const save=()=>{try{localStorage.setItem("tijdlijnStreak",streak)}catch(e){}};
+const load=()=>{streak=0;try{streak=+localStorage.getItem("tijdlijn_"+(endless?"endless":daily?"daily":mode))||0}catch(e){}};
+const save=()=>{try{localStorage.setItem("tijdlijn_"+(endless?"endless":daily?"daily":mode),streak)}catch(e){}};
 let deck,round,cards,played;
+const open=new Set();
 
-function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
-function start(){deck=shuffle([...DATA]);round=0;played=[];deal()}
+let rnd=Math.random,daily=false,prevMode;
+const today=()=>new Date().toLocaleDateString("sv");
+function seeded(t){let h=0;for(const ch of t)h=(Math.imul(h,31)+ch.charCodeAt(0))|0;return()=>{h=h+0x6D2B79F5|0;let x=Math.imul(h^h>>>15,1|h);x^=x+Math.imul(x^x>>>7,61|x);return((x^x>>>14)>>>0)/4294967296}}
+const mem={};
+const get=(k,d)=>{if(k in mem)return mem[k];try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const put=(k,v)=>{mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const album=new Set(get("tijdlijn_album",[]));
+const collect=a=>{a.forEach(c=>album.add(c[1]));put("tijdlijn_album",[...album]);unlock()};
+const FACTS=["Charles Darwin en Abraham Lincoln zijn op dezelfde dag geboren: 12 februari 1809.","Anne Frank en Martin Luther King zijn allebei in 1929 geboren.","In 1969 liep de mens op de maan en was ook het festival Woodstock.","In 1453 viel Constantinopel en eindigde de Honderdjarige Oorlog.","In 1903 vlogen de gebroeders Wright en werd de eerste Tour de France gereden.","In 1889 was de Eiffeltoren klaar en werd Nintendo opgericht.","Shakespeare en Cervantes overleden allebei in 1616.","Cleopatra leefde dichter bij de maanlanding dan bij de bouw van de grote piramide van Gizeh."];
+const fact=()=>{$("#fact").textContent="Feitje: "+FACTS[Math.random()*FACTS.length|0]};
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(){document.body.className="";rnd=daily?seeded(today()):Math.random;$("#fact").textContent="";load();deck=shuffle(DATA.filter(e=>endless||year(e)>=MODES[mode][1]&&year(e)<=MODES[mode][2]));round=0;played=[];hint=true;deal()}
 function deal(){
-  cards=[];
-  while(cards.length<round+3){
-    if(!deck.length)deck=shuffle([...DATA].filter(x=>!played.includes(x)));
-    const e=deck.pop();
-    if(!e)break;
-    if(!cards.some(c=>c[0]===e[0]))cards.push(e);
+  cards=[];locked=null;
+  for(const gap of [endless?Math.ceil(150/(round+1)**2):MODES[mode][3][round],1]){
+    for(let i=deck.length-1;i>=0&&cards.length<size();i--)
+      if(cards.every(c=>Math.abs(year(c)-year(deck[i]))>=gap))cards.push(...deck.splice(i,1));
   }
   const goed=[...cards].sort(byDate);
-  while(cards.length>1&&cards.every((c,i)=>c===goed[i]))shuffle(cards);
+  shuffle(cards);
   played.push(...cards);
   status();render();
 }
+const badge=t=>`<div class="record">🏆 ${t}</div>`;
 function status(){
-  $("#status").innerHTML=[3,4,5].map((n,i)=>`<div class="step ${i===round?"on":""}">Ronde ${i+1}: ${n} kaarten</div>`).join("")+`<div id="streak">Runs op rij gewonnen: <b>${streak}</b></div>`;
+  $("#status").innerHTML=(endless?badge(`Record: ${streak?streak+" kaarten":"nog geen"}`):"")+(endless?`<span>Endless: ${size()} kaarten</span>`:`<span>Ronde ${round+1} van 5</span><span aria-hidden="true">${SIZES.map((n,i)=>i<=round?"●":"○").join(" ")}</span>${daily?"":`<span>Streak ${streak}</span>`}`);
 }
 function render(focus){
-  $("#game").innerHTML=`<p>Zet de kaarten op volgorde. Sleep ze, of gebruik de pijlknoppen.</p><div class="ends"><span>Oudst</span><span>Nieuwst</span></div><ol id="list"></ol><div class="actions"><button class="main" id="check">Controleer</button></div>`;
-  if(matchMedia("(max-width:700px)").matches)$(".ends").innerHTML="<span>Bovenaan oudst, onderaan nieuwst</span>";
+  $("#game").innerHTML=`<div class="ends"><b>Oudst</b><b>Nieuwst</b></div><ol id="list"></ol><button class="main" id="check">Controleer</button> <button id="hint" aria-label="Hint, nog ${hint?1:0}" title="Hint" ${hint?"":"disabled"}>💡 ${hint?1:0}</button><p class="hint">${endless?"Alle tijden":MODES[mode][0]}. Sleep de kaarten of gebruik de pijlen.</p>`;
+  if(matchMedia("(max-width:700px)").matches)$(".ends").innerHTML="<span>Bovenaan <b>oudst</b>, onderaan <b>nieuwst</b></span>";
+  if(size()>5){$("#list").classList.add("vert");$(".ends").innerHTML="<span>Bovenaan <b>oudst</b>, onderaan <b>nieuwst</b></span>"}
   cards.forEach((c,i)=>{
-    const li=document.createElement("li");li.className="card";li.card=c;
-    li.innerHTML=`<div><small>${c[2]}</small><br><b>${c[1]}</b></div><div class="moves"><button aria-label="Eerder: ${c[1].replace(/"/g,"")}">◀</button><button aria-label="Later: ${c[1].replace(/"/g,"")}">▶</button></div>`;
+    const li=document.createElement("li");li.className="card"+(c===locked?" locked":"");li.card=c;
+    li.innerHTML=`<div><small>${c[2]}</small><br><b>${c===locked?"🔒 ":""}${c[1]}</b><details><summary>Meer info</summary>${info(c)}</details></div><div class="moves"><button aria-label="Eerder: ${c[1].replace(/"/g,"")}">◀</button><button aria-label="Later: ${c[1].replace(/"/g,"")}">▶</button></div>`;
+    const dt=li.querySelector("details");dt.open=open.has(c[0]);dt.ontoggle=()=>dt.open?open.add(c[0]):open.delete(c[0]);
     li.querySelectorAll("button").forEach((b,d)=>b.onclick=()=>{
-      const j=i+(d?1:-1);if(j<0||j>=cards.length)return;
+      let j=i+(d?1:-1);if(cards[j]===locked)j+=d?1:-1;if(j<0||j>=cards.length)return;
       [cards[i],cards[j]]=[cards[j],cards[i]];render([j,d]);
     });
-    li.onpointerdown=ev=>drag(ev,li);
+    if(c===locked)li.querySelectorAll("button").forEach(b=>b.disabled=true);else li.onpointerdown=ev=>drag(ev,li);
     $("#list").append(li);
   });
   $("#check").onclick=check;
+  $("#hint").onclick=()=>{
+    const goed=[...cards].sort(byDate),c=shuffle(cards.filter((x,i)=>x!==goed[i]))[0];
+    if(!c){alert("Alles staat al goed!");return}
+    hint=false;locked=c;cards.splice(cards.indexOf(c),1);cards.splice(goed.indexOf(c),0,c);render();
+  };
   if(focus)$("#list").children[focus[0]].querySelectorAll("button")[focus[1]].focus();
 }
 function drag(ev,li){
-  if(ev.button||ev.target.closest("button")||$(".ghost"))return;
+  if(ev.button||ev.target.closest("button,details")||$(".ghost"))return;
   ev.preventDefault();
   const list=$("#list"),r=li.getBoundingClientRect(),g=li.cloneNode(true);
-  const dx=ev.clientX-r.left,dy=ev.clientY-r.top,vert=matchMedia("(max-width:700px)").matches;
+  const dx=ev.clientX-r.left,dy=ev.clientY-r.top,vert=size()>5||matchMedia("(max-width:700px)").matches;
   g.classList.add("ghost");g.style.width=r.width+"px";g.style.height=r.height+"px";
   const place=e=>{g.style.left=e.clientX-dx+"px";g.style.top=e.clientY-dy+"px"};
   place(ev);document.body.append(g);li.classList.add("drag");
   const move=e=>{
     place(e);
+    if(e.clientY<60)scrollBy(0,-12);else if(e.clientY>innerHeight-60)scrollBy(0,12);
     const others=[...list.children].filter(x=>x!==li);
     const k=others.filter(x=>{const b=x.getBoundingClientRect();return vert?e.clientY>b.top+b.height/2:e.clientX>b.left+b.width/2}).length;
     others.slice(0,k).forEach(x=>list.insertBefore(x,li));
@@ -161,51 +521,226 @@ function drag(ev,li){
   };
   const up=()=>{
     removeEventListener("pointermove",move);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);
-    g.remove();cards=[...list.children].map(x=>x.card);render();
+    g.remove();const next=[...list.children].map(x=>x.card);
+    if(locked){const at=cards.indexOf(locked);next.splice(next.indexOf(locked),1);next.splice(at,0,locked)}
+    cards=next;render();
   };
   addEventListener("pointermove",move);addEventListener("pointerup",up);addEventListener("pointercancel",up);
 }
-function shareText(won,roundIdx){
-  const boxes=[0,1,2].map(i=>i<roundIdx?"🟩":i===roundIdx?(won?"🟩":"🟥"):"⬜").join("");
-  const label=won?"Gewonnen! Alle 3 de rondes gehaald (3→4→5)":`Uitgeschakeld in ronde ${roundIdx+1} (${roundIdx+3} kaarten)`;
-  const url=location.href.startsWith("http")?`\n${location.href}`:"";
-  return `Tijdlijn ${boxes}\n${label}\nStreak: ${streak}${url}`;
-}
 function check(){
-  const goed=[...cards].sort(byDate);
-  const wrongSet=new Set(cards.filter((c,i)=>c!==goed[i]));
-  const fout=wrongSet.size;
-  const won=!fout&&round===2,over=fout>0||won;
-  if(fout){streak=0;save()}
-  if(won){streak++;save()}
-  status();
-  const title=won?"Gewonnen! Alle drie de rondes goed.":fout?"Game over: de volgorde klopte niet helemaal.":`Ronde ${round+1} is goed!`;
-  const list=(over?[...played]:goed).sort(byDate);
-  const copyBtn=over?`<button id="copy">Kopieer resultaat</button><span id="copyMsg" role="status"></span>`:"";
-  $("#game").innerHTML=`<h2 class="${fout?"bad":"good"}">${title}</h2><p>${over?"Alle kaarten uit deze run":"De kaarten uit deze ronde"}, van oud naar nieuw:</p><ol id="answers">${list.map(e=>{
-    const cls=over&&fout&&cards.includes(e)?(wrongSet.has(e)?"wrong":"ok"):"";
-    return `<li class="${cls}"><b>${show(e)}</b><br>${e[1]}<br><small>${e[2]}. Wist je dat? ${e[3]}</small></li>`;
-  }).join("")}</ol><div class="actions"><button class="main" id="next">${over?"Opnieuw beginnen":"Volgende ronde"}</button>${copyBtn}</div>`;
-  $("#next").onclick=over?start:()=>{round++;deal()};
-  if(over){
-    $("#copy").onclick=async()=>{
-      const text=shareText(won,round);
-      const msg=$("#copyMsg");
-      try{
-        await navigator.clipboard.writeText(text);
-        msg.textContent="Gekopieerd!";
-      }catch(err){
-        const ta=document.createElement("textarea");
-        ta.value=text;document.body.append(ta);ta.select();
-        document.execCommand("copy");ta.remove();
-        msg.textContent="Gekopieerd!";
-      }
-      setTimeout(()=>{if(msg)msg.textContent=""},2500);
-    };
+  const goed=[...cards].sort(byDate),wrong=cards.filter((c,i)=>c!==goed[i]);
+  collect(cards.filter(c=>!wrong.includes(c)));
+  if(!wrong.length){
+    if(daily)saveDaily(round+1);
+    if(endless){up("endless",size());unlock()}else up(gameId(),round+1);
+    if(daily&&round===4&&!stats.full.includes(today()))stats.full.push(today());
+    keep();
+    if(endless){streak=Math.max(streak,size());save();status();if(deck.length<size()+1){finish("endless",true);return timeline([])}}
+    else if(round===4){streak++;save();status();finish(gameId(),true);return timeline([])}
+    $("#game").innerHTML=`<h2 class="good">Ronde ${round+1} is goed!</h2>${line(cards,[])}<button class="main" id="next">Volgende ronde</button>`;
+    $("#next").onclick=()=>{round++;deal()};scrollTo(0,0);return;
   }
+  if(!endless){streak=0;save()}status();finish(gameId(),false);
+  $("#game").innerHTML=`<h2 class="bad">Game over</h2><p>Dit was jouw volgorde. De rode kaarten stonden verkeerd.</p><ol id="list">${cards.map(c=>`<li class="card ${wrong.includes(c)?"wrong":"right"}"><b>${label(c)} · ${c[1]}</b></li>`).join("")}</ol><button class="main" id="next">Toon de juiste tijdlijn</button>`;
+  $("#next").onclick=()=>timeline(wrong);scrollTo(0,0);
+}
+const label=e=>year(e)<0?-year(e)+" v.Chr.":year(e);
+function line(list,wrong){
+  return `<ol class="line">${[...list].sort(byDate).map(e=>`<li class="${wrong.includes(e)?"wrong":""}"><details><summary><strong>${label(e)}</strong><span>${e[1]}</span></summary>${show(e)}. ${e[2]}. ${info(e)} ${e[3]?"Wist je dat? "+e[3]:""}</details></li>`).join("")}</ol>`;
+}
+function timeline(wrong){
+  fact();
+  const won=!wrong.length,score=endless?`Langste goede tijdlijn: ${won?size():round?size()-1:0} kaarten.`:`${MODES[mode][0]}: ${won?5:round} van 5 rondes gehaald, ${hint?"zonder":"met"} hint.`;
+  $("#game").innerHTML=`<h2 class="${won?"good":"bad"}">${won?"Gewonnen!":"De juiste tijdlijn"}</h2><p>${score}<br>Van <b>oud</b> (boven) naar <b>nieuw</b> (onder). Tik voor uitleg.</p>${line(played,wrong)}<button class="main" id="next">Opnieuw beginnen</button> <button class="main" id="home">Hoofdscherm</button>`;
+  $("#next").onclick=start;$("#home").onclick=home;
   scrollTo(0,0);
 }
-start();
+// Kerstkaarten: [jaar (4 cijfers), titel, categorie, weetje, uitleg zonder jaartal]
+const XMAS=[
+["0336", "Eerste bekende kerstviering in Rome", "Kerst", "", "Het oudste bericht over 25 december als feest van de geboorte van Jezus."],
+["0800", "Karel de Grote gekroond op eerste kerstdag", "Kerst", "", "De paus zette hem in Rome de keizerskroon op."],
+["1066", "Willem de Veroveraar gekroond op eerste kerstdag", "Kerst", "", "Hij werd koning van Engeland in Westminster Abbey."],
+["1223", "Franciscus maakt een levende kerststal", "Kerst", "", "In het Italiaanse dorp Greccio, met een os en een ezel."],
+["1492", "Columbus verliest de Santa Maria op kerstavond", "Kerst", "", "Zijn vlaggenschip liep vast bij Hispaniola."],
+["1647", "Engels parlement verbiedt de kerstviering", "Kerst", "", "Puriteinen vonden het feest te uitbundig."],
+["1741", "Händel schrijft de Messiah", "Kerst", "", "Het Hallelujakoor klinkt nu vaak rond Kerstmis."],
+["1776", "Washington steekt op kerstnacht de Delaware over", "Kerst", "", "Een verrassingsaanval in de Amerikaanse Vrijheidsoorlog."],
+["1818", "Stille Nacht klinkt voor het eerst", "Kerst", "", "In een kerk in het Oostenrijkse Oberndorf."],
+["1823", "Gedicht over de komst van Sint Nicolaas verschijnt", "Kerst", "", "Het gaf de Kerstman zijn slee met rendieren."],
+["1843", "A Christmas Carol van Dickens verschijnt", "Kerst", "", "Het verhaal van de vrek Scrooge."],
+["1848", "Prent van Victoria en Albert bij hun kerstboom", "Kerst", "", "Daarna werd de boom in Engeland razend populair."],
+["1857", "Jingle Bells wordt uitgegeven", "Kerst", "", "Het lied ging oorspronkelijk niet over Kerstmis."],
+["1863", "Thomas Nast tekent de Kerstman", "Kerst", "", "Zijn tekeningen bepaalden het beeld van de Kerstman."],
+["1882", "Eerste kerstboom met elektrische lampjes", "Kerst", "", "Een medewerker van Edison versierde zijn eigen boom."],
+["1892", "Premiere van De Notenkraker", "Kerst", "", "Een ballet met muziek van Tsjaikovski."],
+["1897", "Krant antwoordt: ja, de Kerstman bestaat", "Kerst", "", "Een meisje had de redactie van een New Yorkse krant geschreven."],
+["1914", "Kerstbestand aan het front", "Kerst", "", "Soldaten staakten even het vuren en ontmoetten elkaar."],
+["1931", "Coca-Cola start de Kerstman van Sundblom", "Kerst", "", "Een reeks reclames met een vrolijke man in het rood."],
+["1932", "Eerste Britse koninklijke kersttoespraak op de radio", "Kerst", "", "Koning George V sprak het land toe."],
+["1939", "Rudolf het rendier wordt bedacht", "Kerst", "", "Als verhaaltje voor een Amerikaans warenhuis."],
+["1942", "White Christmas van Bing Crosby verschijnt", "Kerst", "", "Een van de best verkochte singles ooit."],
+["1946", "Film It's a Wonderful Life komt uit", "Kerst", "", "Nu een klassieker rond de feestdagen."],
+["1955", "De Amerikaanse luchtverdediging gaat de Kerstman volgen", "Kerst", "", "Het begon met een kind dat verkeerd belde."],
+["1965", "A Charlie Brown Christmas op televisie", "Kerst", "", "Een tekenfilm met Snoopy."],
+["1968", "Apollo 8 draait op kerstavond om de maan", "Kerst", "", "De bemanning stuurde een kerstgroet naar de aarde."],
+["1984", "Last Christmas van Wham! verschijnt", "Kerst", "", "Een popnummer dat elk jaar terugkomt."],
+["1988", "Actiefilm Die Hard verschijnt", "Kerst", "", "Over de vraag of het een kerstfilm is wordt nog gestreden."],
+["1990", "Home Alone in de bioscoop", "Kerst", "", "Een jongen blijft met kerst alleen thuis."],
+["1991", "Gorbatsjov treedt af op eerste kerstdag", "Kerst", "", "Daarmee eindigde zijn leiding over de Sovjet-Unie."],
+["1994", "All I Want for Christmas Is You verschijnt", "Kerst", "", "De kersthit van Mariah Carey."],
+["2003", "Love Actually in de bioscoop", "Kerst", "", "Een film met verweven liefdesverhalen."],
+["2004", "The Polar Express in de bioscoop", "Kerst", "", "Een animatiefilm over een trein naar de Noordpool."],
+["2021", "James Webb-telescoop gelanceerd op eerste kerstdag", "Kerst", "", "Een grote telescoop in de ruimte."]];
+let xmas=false;
+
+// ---- records en achievements ----
+const stats=Object.assign({plays:{},rec:{},win:0,top:0,days:[],full:[],own:false,flaw:false,xmas:false,got:{}},get("tijdlijn_stats",{}));
+const keep=()=>put("tijdlijn_stats",stats);
+const up=(k,v)=>{stats.rec[k]=Math.max(stats.rec[k]||0,v)};
+const IDS=["oud","midden","nieuw","mix","endless","build","kerst"];
+const longest=()=>Math.max(stats.rec.endless||0,get("tijdlijn_endless",0));
+const often=()=>Math.max(0,...IDS.map(k=>stats.plays[k]||0));
+const share=()=>Math.floor(100*DATA.filter(c=>album.has(c[1])).length/DATA.length);
+// [id, naam, uitleg, zeldzaamheid, stand, doel, geheim]
+const ACH=[
+...[[3,"rare"],[5,"epic"],[10,"legendary"]].map(([n,r])=>["dreef"+n,"Op dreef "+n,`Win ${n} potjes achter elkaar`,r,()=>stats.top,n]),
+["alles","Alles geprobeerd","Speel elke game mode 1 keer uit","common",()=>IDS.filter(k=>stats.plays[k]).length,IDS.length],
+...[[10,"common"],[25,"rare"],[100,"epic"]].map(([n,r])=>["vast"+n,"Vaste speler "+n,`Speel één game mode ${n} keer`,r,often,n]),
+["foutloos","Foutloos","Tijdlijn bouwen: 25 kaartjes goed vóór je eerste fout","epic",()=>+stats.flaw,1],
+["eigen","Op eigen kracht","Win 5 rondes zonder hint","rare",()=>+stats.own,1],
+...[[25,"common"],[50,"rare"],[100,"legendary"]].map(([n,r])=>["album"+n,"Verzamelaar "+n+"%",`Verzamel ${n}% van het album`,r,share,n]),
+...[[8,"common"],[12,"epic"],[15,"legendary"]].map(([n,r])=>["adem"+n,"Lange adem "+n,`Endless: een tijdlijn van ${n} kaarten`,r,longest,n]),
+...[[7,"rare"],[30,"epic"]].map(([n,r])=>["dag"+n,"Trouwe tijdreiziger "+n,`Speel de Daily op ${n} dagen`,r,()=>stats.days.length,n]),
+["kerst","Kerstgeest","Win de Kerstmodus op 25 of 26 december","epic",()=>+stats.xmas,1,true]];
+const queue=[];let busy=false;
+function toast(){
+  if(busy||!queue.length)return;busy=true;
+  const a=queue.shift(),t=$("#toast");
+  t.className=a[3];t.innerHTML=`<small>Achievement behaald · ${a[3]}</small><b>🏆 ${a[1]}</b>`;
+  try{t.showPopover()}catch(e){}
+  setTimeout(()=>{try{t.hidePopover()}catch(e){}busy=false;toast()},4000);
+}
+function unlock(){
+  ACH.forEach(a=>{if(!stats.got[a[0]]&&a[4]()>=a[5]){stats.got[a[0]]=today();queue.push(a)}});
+  keep();setTimeout(toast,50);
+}
+function finish(id,won){
+  stats.plays[id]=(stats.plays[id]||0)+1;
+  if(id!=="endless"){stats.win=won?stats.win+1:0;stats.top=Math.max(stats.top,stats.win)}
+  if(id==="daily"&&!stats.days.includes(today()))stats.days.push(today());
+  if(won&&!["endless","build","kerst"].includes(id)&&hint)stats.own=true;
+  if(won&&id==="kerst"&&/-12-2[56]$/.test(today()))stats.xmas=true;
+  unlock();
+}
+const gameId=()=>daily?"daily":endless?"endless":mode;
+function showRecords(){
+  document.body.className="";$("#fact").textContent="";
+  const r=k=>stats.rec[k]||0;
+  const rows=[...["oud","midden","nieuw","mix"].map(k=>[MODES[k][0],r(k)+" van 5 rondes"]),["Endless",longest()+" kaarten"],["Tijdlijn bouwen",get("tijdlijn_best_build",0)+" kaartjes"],["Kerstmodus",get("tijdlijn_best_kerst",0)+" kaartjes"],["Daily",`${r("daily")}/5 (${stats.full.length} keer 5/5)`]];
+  $("#game").innerHTML=`<button id="back">Terug</button><h2>Records</h2><table>${rows.map(([a,b])=>`<tr><td>${a}</td><td><b>${b}</b></td></tr>`).join("")}</table><h2>Achievements: ${ACH.filter(a=>stats.got[a[0]]).length} van ${ACH.length}</h2><div class="ach">${ACH.map(a=>{const got=stats.got[a[0]],hide=a[6]&&!got;return `<div class="badge ${a[3]}${got?"":" dicht"}"><small>${a[3]}</small><b>${hide?"???":a[1]}</b><span>${hide?"Geheime achievement":a[2]}</span>${got?"<span>✓ Behaald</span>":a[5]>1?`<span>${Math.min(a[4](),a[5])} / ${a[5]}</span>`:""}</div>`}).join("")}</div>`;
+  $("#back").onclick=home;scrollTo(0,0);
+}
+// ---- achtergrond met pixelfiguren (slapende tijdreizigers) ----
+const PAL={k:"#2b2440",s:"#f2c299",t:"#d99b73",r:"#e2534a",m:"#a8333a",y:"#ffd35c",w:"#f4f4f4",g:"#b9c7d6",d:"#6c7d94",n:"#35548c",v:"#24396b",b:"#8a5a34",q:"#5e3b24",o:"#d9973f",u:"#a86b28",e:"#6fce78",f:"#3f9a5a",l:"#d9f4ab",p:"#f08f9c"};
+// figuren op 24 x 32 pixels, als blokjes: kleur x y breedte hoogte
+const face="s8 7 8 7,s9 14 6 1,k9 10 2 1,k13 10 2 1,p8 11 2 1,p14 11 2 1,t11 12 2 1,";
+const legs=(c,d)=>`${c}9 24 2 5,${c}13 24 2 5,${d}7 29 4 2,${d}13 29 4 2,`;
+const FIG={
+romein:"r10 0 4 2,r8 1 8 3,m11 0 2 4,y7 4 10 3,y6 6 2 7,y16 6 2 7,o8 6 8 1,"+face+"r6 15 2 11,r16 15 2 11,w8 15 8 7,g9 16 6 1,g9 18 6 1,y11 17 2 2,s5 16 2 8,s17 16 2 8,b8 21 8 1,r8 22 8 4,m9 22 1 4,m12 22 1 4,m15 22 1 4,"+legs("s","b"),
+ridder:"r12 0 5 2,r10 1 3 3,m15 1 2 3,g8 3 8 2,g7 5 10 10,d7 8 10 1,k9 9 2 2,k13 9 2 2,d11 9 2 5,d8 13 1 1,d15 13 1 1,d9 15 6 1,g5 16 14 3,n8 17 8 9,g5 19 2 6,g17 19 2 6,d5 24 2 2,d17 24 2 2,y11 18 2 7,y9 20 6 2,b8 23 8 1,"+legs("g","d"),
+dino:"e9 3 8 3,e7 5 12 9,f16 3 2 2,f18 6 2 2,f19 9 2 2,k9 8 2 1,k14 8 2 1,p7 10 2 1,p16 10 2 1,f10 12 6 1,e9 14 8 2,e8 16 10 10,l9 17 6 8,e6 17 3 2,e17 17 3 2,f18 21 3 4,f20 24 2 3,e8 26 4 3,e14 26 4 3,l7 29 5 2,l14 29 5 2",
+zakenman:"q8 3 8 3,q7 5 2 5,q15 5 2 3,"+face+"w9 15 6 2,n6 16 12 9,v11 17 2 8,w10 16 4 2,r11 17 2 6,m11 22 2 1,n4 17 2 7,n18 17 2 7,s4 24 2 2,s18 24 2 2,b18 26 5 4,q19 25 3 1,"+legs("v","k"),
+holbewoner:"q7 3 10 4,q5 6 3 10,q16 6 3 10,q9 2 4 1,"+face+"q9 13 6 3,q10 16 4 1,k11 12 2 1,o7 16 10 10,s14 15 3 3,u9 19 2 2,u14 22 2 2,u10 24 1 2,s4 17 3 8,s17 17 3 7,b19 14 3 10,q18 10 5 5,"+legs("s","q")};
+const px=(x,y,w,h,f)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`;
+const pic=(w,h,body,cls="")=>`<svg class="${cls}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges">${body}</svg>`;
+function sprite(name){
+  const g=Array.from({length:32},()=>Array(24).fill(""));
+  FIG[name].split(",").filter(Boolean).forEach(r=>{const[x,y,w,h]=r.slice(1).split(" ").map(Number);for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)g[j][i]=r[0]});
+  let out="";
+  g.forEach((row,y)=>row.forEach((c,x)=>{
+    if(c)out+=px(x,y,1,1,PAL[c]);
+    else if(row[x-1]||row[x+1]||g[y-1]?.[x]||g[y+1]?.[x])out+=px(x,y,1,1,"#140f24");
+  }));
+  return pic(24,32,out,"fig");
+}
+const kap=pic(24,6,px(2,0,20,1,"#b8c9da")+px(0,1,24,4,"#54687f")+px(3,1,4,4,"#b8c9da")+px(8,1,1,4,"#dbe8f4")+px(18,1,4,4,"#33465c")+px(2,5,20,1,"#24344a")+[2,11,21].map(x=>px(x,3,1,1,"#5fd3f3")).join(""),"kap");
+function klok(){
+  let o="";
+  for(let y=0;y<48;y++)for(let x=0;x<48;x++){const d=Math.hypot(x-23.5,y-23.5);if(d<=24&&d>21||d<=19&&d>18)o+=px(x,y,1,1,"#5fd3f3")}
+  const dot=(a,r,size,f)=>px(Math.round(24+Math.sin(a)*r-size/2),Math.round(24-Math.cos(a)*r-size/2),size,size,f);
+  for(let i=0;i<12;i++)o+=dot(i*Math.PI/6,15.5,2,"#5fd3f3");
+  const t=new Date(),min=t.getMinutes(),hour=t.getHours()%12+min/60;
+  for(let r=0;r<=10;r++)o+=dot(hour*Math.PI/6,r,2,"#eef6ff");
+  for(let r=0;r<=14;r++)o+=dot(min*Math.PI/30,r,1,"#eef6ff");
+  return pic(48,48,o,"klok");
+}
+setInterval(()=>{const k=$("#bg .klok");if(k)k.outerHTML=klok()},15000);
+function scene(){
+  const pick=a=>a[Math.random()*a.length|0];
+  const tube=(side,name)=>`<div class="buis ${side}">${kap}<div class="glas">${sprite(name)}${[15,70,35,80,22,58,45].map((x,k)=>`<i style="left:${x}%;animation-delay:-${k*1.3}s;scale:${k%3?1:1.5}"></i>`).join("")}</div>${kap}</div>`;
+  $("#bg").innerHTML=klok()+tube("l",pick(["holbewoner","dino","zakenman"]))+tube("r",pick(["romein","ridder"]));
+}
+function build(){
+  document.body.className=xmas?"kerst":"";
+  $("#fact").textContent="";$("#status").innerHTML="";
+  const rkey="tijdlijn_best_"+(xmas?"kerst":"build"),pool=shuffle([...(xmas?XMAS:DATA)]),line=[pool.pop()];let lives=3,score=0,last=null,msg="";
+  const draw=()=>{
+    let next;while((next=pool.pop())&&line.some(c=>year(c)===year(next)));
+    const over=!lives||!next;
+    if(over){fact();finish(xmas?"kerst":"build",lives>0)}
+    const slot=i=>over?"":`<li><button data-i="${i}">＋ Hier</button></li>`;
+    const rec=Math.max(get(rkey,0),score);put(rkey,rec);
+    $("#game").innerHTML=`${badge(`Record: ${rec} kaartjes`)}<p>${"❤️".repeat(lives)} Goed geplaatst: ${score}${xmas?` · Nog in de stapel: ${over?pool.length:pool.length+1}`:""}</p><p role="status">${msg}</p>${over?`<h2>Klaar! ${score} kaartjes goed geplaatst.</h2><button class="main" id="again">Opnieuw beginnen</button>`:`<div class="next card"><strong>????</strong><b>${next[1]}</b><details><summary>Meer info</summary>${info(next)}</details></div><p>Waar hoort deze? Van <b>oudst</b> (links) naar <b>nieuwst</b> (rechts).</p>`}<ol class="slots">${slot(0)}${line.map((c,i)=>`<li class="placed ${c===last?.c?(last.ok?"right":"wrong"):""}"><b>${label(c)}</b> ${c[1]}</li>${slot(i+1)}`).join("")}</ol><button id="home">Hoofdscherm</button>`;
+    $("#home").onclick=home;
+    if(over)$("#again").onclick=build;
+    if(over&&xmas){
+      $("#game").innerHTML+=`<dialog id="end"><h2>${lives?"Gewonnen!":"Game over"}</h2><p>Je score: ${score}</p><button class="main" id="replay">Opnieuw spelen</button> <button id="close">Bekijk de tijdlijn</button></dialog>`;
+      $("#end").showModal();$("#replay").onclick=build;$("#close").onclick=()=>$("#end").close();
+      $("#home").onclick=home;$("#again").onclick=build;
+    }
+    document.querySelectorAll(".slots button").forEach(b=>b.onclick=()=>{
+      const i=+b.dataset.i,at=line.filter(c=>byDate(c,next)<0).length,ok=i===at;
+      line.splice(at,0,next);last={c:next,ok};
+      if(ok){score++;collect([next]);if(!xmas&&lives===3&&score>=25){stats.flaw=true;unlock()}}else lives--;
+      msg=`<b class="${ok?"good":"bad"}">${next[1]}: ${label(next)}</b>`;draw();document.querySelector(".slots .right,.slots .wrong")?.scrollIntoView({block:"nearest",inline:"center"});
+    });
+  };
+  draw();
+}
+function showAlbum(){
+  document.body.className="";
+  $("#fact").textContent="";
+  $("#game").innerHTML=`<button id="back">Terug</button><h2>Album: ${DATA.filter(c=>album.has(c[1])).length} van ${DATA.length}</h2><div class="grid">${[...DATA].sort(byDate).map(c=>album.has(c[1])?`<details class="card"><summary><span class="yr">${label(c)}</span><span class="ttl">${c[1]}</span><span class="more"></span></summary><p>${info(c)}${c[3]?" Wist je dat? "+c[3]:""}</p></details>`:`<div class="card empty">?</div>`).join("")}</div>`;
+  $("#back").onclick=home;scrollTo(0,0);
+}
+let choice="nieuw";
+const best=()=>{const d=get("tijdlijn_day",{});return d.d===today()?d.r:0};
+const saveDaily=r=>put("tijdlijn_day",{d:today(),r:Math.max(best(),r)});
+const names=()=>({oud:MODES.oud[0],midden:MODES.midden[0],nieuw:MODES.nieuw[0],mix:MODES.mix[0],endless:"Endless mode",build:"Tijdlijn bouwen",kerst:"Kerstmodus 🎄"});
+function home(){
+  if(daily){daily=false;mode=prevMode}
+  rnd=Math.random;document.body.className="home";fact();$("#status").innerHTML="";
+  scene();
+  $("#game").innerHTML=`<p>Zet bekende gebeurtenissen op volgorde.</p><button class="main big" id="play">Speel</button><button class="chosen" id="modes" aria-expanded="false">Game mode (tik om te wisselen)<strong>${names()[choice]} ▾</strong>${choice==="endless"?"Elke ronde één kaart meer, tot je een fout maakt.":choice==="kerst"?"Kerstkaarten op de juiste plek. Je hebt drie levens.":choice==="build"?"Schuif steeds één kaart op de juiste plek. Je hebt drie levens.":"Vijf rondes: zet de kaarten van oud naar nieuw."}</button><div id="menu" hidden>${Object.entries(names()).map(([k,v])=>`<button data-m="${k}" aria-pressed="${k===choice}">${k===choice?"✓ ":""}${v}</button>`).join("")}</div><div class="row"><button id="daily">Daily (vandaag: ${best()}/5)</button><button id="records">🏆 Records</button><button id="album">Album (${DATA.filter(c=>album.has(c[1])).length}/${DATA.length})</button><button id="all">Alle kaartjes</button></div>`;
+  $("#records").onclick=showRecords;
+  $("#modes").onclick=()=>{const m=$("#menu");m.hidden=!m.hidden;$("#modes").setAttribute("aria-expanded",!m.hidden)};
+  $("#menu").querySelectorAll("button").forEach(b=>b.onclick=()=>{choice=b.dataset.m;home()});
+  $("#play").onclick=()=>{if(choice==="build"||choice==="kerst"){xmas=choice==="kerst";return build()}endless=choice==="endless";mode=endless?"mix":choice;start()};
+  $("#daily").onclick=()=>{endless=false;daily=true;prevMode=mode;mode="mix";start()};
+  $("#album").onclick=showAlbum;
+  $("#all").onclick=()=>{
+    document.body.className="";$("#fact").textContent="";
+    $("#game").innerHTML=`<button id="back">Terug</button><h2>Alle ${DATA.length} kaartjes</h2><div class="filters"><input id="q" type="search" placeholder="Zoek op titel of jaar" aria-label="Zoek"><select id="per" aria-label="Tijdperk"><option value="">Alle tijdperken</option>${["oud","midden","nieuw"].map(k=>`<option value="${k}">${MODES[k][0]}</option>`).join("")}</select></div><div class="all">${line(DATA,[])}</div><button id="back2">Terug</button>`;
+    $("#back").onclick=$("#back2").onclick=home;scrollTo(0,0);
+    const filter=()=>{
+      const q=$("#q").value.toLowerCase(),m=MODES[$("#per").value];
+      const l=DATA.filter(e=>(!m||year(e)>=m[1]&&year(e)<=m[2])&&(e[1]+" "+label(e)).toLowerCase().includes(q));
+      document.querySelector(".all").innerHTML=l.length?line(l,[]):"<p>Niets gevonden. Probeer een ander woord.</p>";
+    };
+    $("#q").oninput=$("#per").onchange=filter;
+  };
+}
+home();unlock();
 </script>
 </body>
 </html>
